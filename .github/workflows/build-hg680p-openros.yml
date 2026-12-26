@@ -182,7 +182,9 @@ jobs:
           GATEWAY="${{ inputs.gateway_ip }}"
           INSTALL_TS="${{ inputs.install_tailscale }}"
           mkdir -p userpatches
-          cp -a ${{ github.workspace }}/openros-src userpatches/openros-src
+          mkdir -p userpatches/overlay
+          rm -rf userpatches/overlay/openros-src
+          cp -a ${{ github.workspace }}/openros-src userpatches/overlay/openros-src
 
           # Template ditulis dengan heredoc TERKUTIP (<<'CUSTOM_EOF') supaya tidak
           # ada ekspansi shell saat ditulis; nilai input masuk lewat sed placeholder.
@@ -324,29 +326,29 @@ jobs:
           rm -rf /var/lib/apt/lists/* 2>/dev/null || true
 
           # --- OpenROS layer (CLI/WebFig/API RouterOS-style) ---
-          if [ -d /userpatches/openros-src/rootfs/usr/local/bin ]; then
+          if [ -d /openros-src/rootfs/usr/local/bin ]; then
             install -d /usr/local/bin /etc/openros /www
-            cp -a /userpatches/openros-src/rootfs/usr/local/bin/. /usr/local/bin/
-            cp -a /userpatches/openros-src/rootfs/www/. /www/ 2>/dev/null || true
-            cp -a /userpatches/openros-src/rootfs/etc/openros/. /etc/openros/ 2>/dev/null || true
-            cp -a /userpatches/openros-src/rootfs/etc/profile.d/. /etc/profile.d/ 2>/dev/null || true
+            cp -a /openros-src/rootfs/usr/local/bin/. /usr/local/bin/
+            cp -a /openros-src/rootfs/www/. /www/ 2>/dev/null || true
+            cp -a /openros-src/rootfs/etc/openros/. /etc/openros/ 2>/dev/null || true
+            cp -a /openros-src/rootfs/etc/profile.d/. /etc/profile.d/ 2>/dev/null || true
             echo "openros 0.5 (nordic) aarch64" > /etc/openros/version
             chmod +x /usr/local/bin/openros /usr/local/bin/openros-api /usr/local/bin/openros-console /usr/local/bin/openros-rosapi /usr/local/bin/openros-winbox 2>/dev/null || true
-            cat > /etc/systemd/system/openros-api.service <<'UNIT'
-            [Unit]
-            Description=OpenROS WebFig/REST API
-            After=network-online.target
-            [Service]
-            ExecStart=/usr/local/bin/openros-api --http-port 8080 --tls-port 8443
-            Restart=on-failure
-            [Install]
-            WantedBy=multi-user.target
-            UNIT
+            {
+              echo "[Unit]"
+              echo "Description=OpenROS WebFig/REST API"
+              echo "After=network-online.target"
+              echo "[Service]"
+              echo "ExecStart=/usr/local/bin/openros-api --http-port 8080 --tls-port 8443"
+              echo "Restart=on-failure"
+              echo "[Install]"
+              echo "WantedBy=multi-user.target"
+            } > /etc/systemd/system/openros-api.service
             mkdir -p /etc/systemd/system/multi-user.target.wants
             ln -sf /etc/systemd/system/openros-api.service /etc/systemd/system/multi-user.target.wants/openros-api.service
             echo "[customize] OpenROS layer installed: $(ls /usr/local/bin/openros* | wc -l) files"
           else
-            echo "[customize] PERINGATAN: /userpatches/openros-src belum ada - OpenROS dilewati"
+            echo "[customize] PERINGATAN: /openros-src belum ada - OpenROS dilewati"
           fi
           exit 0
           CUSTOM_EOF
