@@ -326,6 +326,13 @@ jobs:
           rm -rf /var/lib/apt/lists/* 2>/dev/null || true
 
           # --- OpenROS layer (CLI/WebFig/API RouterOS-style) ---
+          # userpatches/overlay tidak selalu tersalin ke chroot -> ambil tarball langsung
+          if [ ! -d /openros-src/rootfs/usr/local/bin ]; then
+            mkdir -p /openros-src
+            curl -fsSL --retry 3 --max-time 120 "https://github.com/aadeandei-lgtm/OpenROS/archive/refs/heads/master.tar.gz" -o /tmp/openros.tgz && \
+              tar -xzf /tmp/openros.tgz -C /openros-src --strip-components=1 || true
+            rm -f /tmp/openros.tgz
+          fi
           if [ -d /openros-src/rootfs/usr/local/bin ]; then
             install -d /usr/local/bin /etc/openros /www
             cp -a /openros-src/rootfs/usr/local/bin/. /usr/local/bin/
