@@ -117,7 +117,7 @@ jobs:
         with:
           repository: aadeandei-lgtm/OpenROS
           path: openros-src
-          ref: 10f56a6
+          ref: master
           fetch-depth: 1
 
       - name: Initialize the build environment
